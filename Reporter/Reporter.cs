@@ -634,8 +634,6 @@ public class Reporter : MonoBehaviour
 	Rect graphMinRect = Rect.zero;
 	Rect graphMaxRect = Rect.zero;
 	Rect buttomRect = Rect.zero ;
-	Vector2 stackRectTopLeft;
-	Rect detailRect = Rect.zero;
 
 	Vector2 scrollPosition;
 	Vector2 scrollPosition2;
@@ -739,10 +737,10 @@ public class Reporter : MonoBehaviour
 		GUILayout.BeginArea(screenRect, backStyle);
 
 		Vector2 drag = getDrag();
-		if ((drag.x != 0) && (downPos != Vector2.zero)) {
+		if ((drag.x != 0) && screenRect.Contains(guiDownPos)) {
 			infoScrollPosition.x -= (drag.x - oldInfoDrag.x);
 		}
-		if ((drag.y != 0) && (downPos != Vector2.zero)) {
+		if ((drag.y != 0) && screenRect.Contains(guiDownPos)) {
 			infoScrollPosition.y += (drag.y - oldInfoDrag.y);
 		}
 		oldInfoDrag = drag;
@@ -888,7 +886,7 @@ public class Reporter : MonoBehaviour
 		GUILayout.Space(size.x);
 		GUILayout.Label("Size = " + size.x.ToString("0.0"), nonStyle, GUILayout.Height(size.y));
 		GUILayout.Space(size.x);
-		float _size = GUILayout.HorizontalSlider(size.x, 16, 64, sliderBackStyle, sliderThumbStyle, GUILayout.Width(Screen.width * 0.5f));
+		float _size = GUILayout.HorizontalSlider(size.x, 16, 64, sliderBackStyle, sliderThumbStyle, GUILayout.Width(screenRect.width * 0.5f));
 		if (size.x != _size) {
 			size.x = size.y = _size;
 			initializeStyle();
@@ -980,10 +978,6 @@ public class Reporter : MonoBehaviour
 
 	void DrawReport()
 	{
-		screenRect.x = 0f;
-		screenRect.y = 0f;
-		screenRect.width = Screen.width;
-		screenRect.height = Screen.height;
 		GUILayout.BeginArea(screenRect, backStyle);
 		GUILayout.BeginVertical();
 		GUILayout.FlexibleSpace();
@@ -1016,17 +1010,12 @@ public class Reporter : MonoBehaviour
 	void drawToolBar()
 	{
 
-		toolBarRect.x = 0f;
-		toolBarRect.y = 0f;
-		toolBarRect.width = Screen.width;
-		toolBarRect.height = size.y * 2f;
-
 		//toolbarScrollerSkin.verticalScrollbar.fixedWidth = 0f;
 		//toolbarScrollerSkin.horizontalScrollbar.fixedHeight= 0f  ;
 
 		GUI.skin = toolbarScrollerSkin;
 		Vector2 drag = getDrag();
-		if ((drag.x != 0) && (downPos != Vector2.zero) && (downPos.y > Screen.height - size.y * 2f)) {
+		if ((drag.x != 0) && (downPos != Vector2.zero) && toolBarRect.Contains(guiDownPos)) {
 			toolbarScrollPosition.x -= (drag.x - toolbarOldDrag);
 		}
 		toolbarOldDrag = drag.x;
@@ -1215,7 +1204,7 @@ public class Reporter : MonoBehaviour
 		//setStartPos();
 		Vector2 drag = getDrag();
 
-		if (drag.y != 0 && logsRect.Contains(new Vector2(downPos.x, Screen.height - downPos.y))) {
+		if (drag.y != 0 && logsRect.Contains(guiDownPos)) {
 			scrollPosition.y += (drag.y - oldDrag);
 		}
 		scrollPosition = GUILayout.BeginScrollView(scrollPosition);
@@ -1223,7 +1212,7 @@ public class Reporter : MonoBehaviour
 		oldDrag = drag.y;
 
 
-		int totalVisibleCount = (int)(Screen.height * 0.75f / size.y);
+		int totalVisibleCount = (int)(screenRect.height * 0.75f / size.y);
 		int totalCount = currentLog.Count;
 		/*if( totalCount < 100 )
 			inGameLogsScrollerSkin.verticalScrollbarThumb.fixedHeight = 0;
@@ -1286,7 +1275,7 @@ public class Reporter : MonoBehaviour
 			float w = 0f;
 			if (collapse)
 				w = barStyle.CalcSize(tempContent).x + 3;
-			countRect.x = Screen.width - w;
+			countRect.x = logsRect.width - w;
 			countRect.y = size.y * i;
 			if (beforeHeight > 0)
 				countRect.y += 8;//i will check later why
@@ -1411,11 +1400,6 @@ public class Reporter : MonoBehaviour
 		GUILayout.EndScrollView();
 		GUILayout.EndArea();
 
-		buttomRect.x = 0f;
-		buttomRect.y = Screen.height - size.y;
-		buttomRect.width = Screen.width;
-		buttomRect.height = size.y;
-
 		if (showGraph)
 			drawGraph();
 		else
@@ -1438,24 +1422,18 @@ public class Reporter : MonoBehaviour
 	{
 
 		graphRect = stackRect;
-		graphRect.height = Screen.height * 0.25f;//- size.y ;
-
-
-
-		//startFrame = samples.Count - (int)(Screen.width / graphSize) ;
-		//if( startFrame < 0 ) startFrame = 0 ;
+		graphRect.height = screenRect.yMax - graphRect.y;
 		GUI.skin = graphScrollerSkin;
 
 		Vector2 drag = getDrag();
-		if (graphRect.Contains(new Vector2(downPos.x, Screen.height - downPos.y))) {
+		if (graphRect.Contains(guiDownPos)) {
 			if (drag.x != 0) {
 				graphScrollerPos.x -= drag.x - oldDrag3;
 				graphScrollerPos.x = Mathf.Max(0, graphScrollerPos.x);
 			}
 
-			Vector2 p = downPos;
-			if (p != Vector2.zero) {
-				currentFrame = startFrame + (int)(p.x / graphSize);
+			if (downPos != Vector2.zero) {
+				currentFrame = startFrame + (int)((guiDownPos.x - graphRect.x) / graphSize);
 			}
 		}
 
@@ -1464,7 +1442,7 @@ public class Reporter : MonoBehaviour
 
 		graphScrollerPos = GUILayout.BeginScrollView(graphScrollerPos);
 		startFrame = (int)(graphScrollerPos.x / graphSize);
-		if (graphScrollerPos.x >= (samples.Count * graphSize - Screen.width))
+		if (graphScrollerPos.x >= (samples.Count * graphSize - graphRect.width))
 			graphScrollerPos.x += graphSize;
 
 		GUILayout.Label(" ", GUILayout.Width(samples.Count * graphSize));
@@ -1474,7 +1452,7 @@ public class Reporter : MonoBehaviour
 		minFpsValue = 100000;
 		maxMemoryValue = 0;
 		minMemoryValue = 100000;
-		for (int i = 0; i < Screen.width / graphSize; i++) {
+		for (int i = 0; i < graphRect.width / graphSize; i++) {
 			int index = startFrame + i;
 			if (index >= samples.Count)
 				break;
@@ -1556,7 +1534,7 @@ public class Reporter : MonoBehaviour
 
 		if (selectedLog != null) {
 			Vector2 drag = getDrag();
-			if (drag.y != 0 && stackRect.Contains(new Vector2(downPos.x, Screen.height - downPos.y))) {
+			if (drag.y != 0 && stackRect.Contains(guiDownPos)) {
 				scrollPosition2.y += drag.y - oldDrag2;
 			}
 			oldDrag2 = drag.y;
@@ -1622,6 +1600,20 @@ public class Reporter : MonoBehaviour
 	}
 
 
+	Vector2 guiDownPos;
+
+	static Rect GetGuiArea()
+	{
+#if UNITY_2017_2_OR_NEWER
+		Rect area = Screen.safeArea;
+		// Screen coordinates start at the bottom left, IMGUI at the top left.
+		if (area.width > 0 && area.height > 0 && area.xMin >= 0 && area.yMin >= 0
+			&& area.xMax <= Screen.width && area.yMax <= Screen.height)
+			return new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
+#endif
+		return new Rect(0, 0, Screen.width, Screen.height);
+	}
+
 	public void OnGUIDraw()
 	{
 
@@ -1629,32 +1621,16 @@ public class Reporter : MonoBehaviour
 			return;
 		}
 
-		screenRect.x = 0;
-		screenRect.y = 0;
-		screenRect.width = Screen.width;
-		screenRect.height = Screen.height;
-
+		screenRect = GetGuiArea();
 		getDownPos();
+		guiDownPos = new Vector2(downPos.x, Screen.height - downPos.y);
 
-
-		logsRect.x = 0f;
-		logsRect.y = size.y * 2f;
-		logsRect.width = Screen.width;
-		logsRect.height = Screen.height * 0.75f - size.y * 2f;
-
-		stackRectTopLeft.x = 0f;
-		stackRect.x = 0f;
-		stackRectTopLeft.y = Screen.height * 0.75f;
-		stackRect.y = Screen.height * 0.75f;
-		stackRect.width = Screen.width;
-		stackRect.height = Screen.height * 0.25f - size.y;
-
-
-
-		detailRect.x = 0f;
-		detailRect.y = Screen.height - size.y * 3;
-		detailRect.width = Screen.width;
-		detailRect.height = size.y * 3;
+		float row = size.y;
+		float split = screenRect.y + screenRect.height * 0.75f;
+		toolBarRect = new Rect(screenRect.x, screenRect.y, screenRect.width, row * 2);
+		logsRect = new Rect(screenRect.x, toolBarRect.yMax, screenRect.width, split - toolBarRect.yMax);
+		buttomRect = new Rect(screenRect.x, screenRect.yMax - row, screenRect.width, row);
+		stackRect = new Rect(screenRect.x, split, screenRect.width, buttomRect.y - split);
 
 		if (currentView == ReportView.Info)
 			DrawInfo();
@@ -2010,7 +1986,7 @@ public class Reporter : MonoBehaviour
 		if (newLogAdded) {
 			calculateStartIndex();
 			int totalCount = currentLog.Count;
-			int totalVisibleCount = (int)(Screen.height * 0.75f / size.y);
+			int totalVisibleCount = (int)((screenRect.height > 0 ? screenRect.height : Screen.height) * 0.75f / size.y);
 			if (startIndex >= (totalCount - totalVisibleCount))
 				scrollPosition.y += size.y;
 		}

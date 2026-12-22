@@ -1,5 +1,32 @@
 # Unity-Logs-Viewer
 
+## Safe area support on `fix/safe-area`
+
+Use the `Reporter` folder from this branch and follow the setup steps below.
+Compared with [upstream 0bf98ef](https://github.com/aliessmael/Unity-Logs-Viewer/tree/0bf98ef454e042a2f65ba601c21287cba5c3bfe9), only [Reporter.cs](Reporter/Reporter.cs)
+has changed. No scene or Inspector changes are required.
+
+On Unity 2017.2 and later, the overlay uses `Screen.safeArea` to keep the
+toolbar, logs, stack trace and graph clear of display cutouts and system
+insets. It reads the bounds on each visible GUI pass so the layout follows
+rotation and window resizing. Older Unity versions and empty or out-of-bounds
+safe areas fall back to the full screen.
+
+### Verification
+
+The runtime scripts compiled against Unity 2018.4.13 assemblies. Six isolated
+layout checks covered full screen, unequal top and bottom insets, left and
+right cutouts, invalid bounds after rotation, and insets on all four sides.
+Physical device testing is still pending.
+
+To check on a device, open the overlay with a circle gesture and rotate it
+from portrait to both landscape orientations. Check that the toolbar and
+bottom controls stay visible. Drag the log and stack panels separately,
+then tap near the left edge of the graph to verify the selected sample
+lines up with the touch point.
+
+## Getting started
+
 
 Please note with new unity you can view device logs on editor console window, check the new attach menu in editor console window.
 

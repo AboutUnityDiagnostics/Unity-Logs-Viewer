@@ -1433,6 +1433,7 @@ public class Reporter : MonoBehaviour
 			}
 
 			if (downPos != Vector2.zero) {
+				// The first visible sample starts at the graph edge, after any left inset.
 				currentFrame = startFrame + (int)((guiDownPos.x - graphRect.x) / graphSize);
 			}
 		}
@@ -1606,10 +1607,12 @@ public class Reporter : MonoBehaviour
 	{
 #if UNITY_2017_2_OR_NEWER
 		Rect area = Screen.safeArea;
-		// Screen coordinates start at the bottom left, IMGUI at the top left.
+		// Rotation can briefly leave the previous bounds outside the screen.
 		if (area.width > 0 && area.height > 0 && area.xMin >= 0 && area.yMin >= 0
-			&& area.xMax <= Screen.width && area.yMax <= Screen.height)
+			&& area.xMax <= Screen.width && area.yMax <= Screen.height) {
+			// IMGUI starts at the top. Flip the top edge (yMax), not the bottom inset (y).
 			return new Rect(area.x, Screen.height - area.yMax, area.width, area.height);
+		}
 #endif
 		return new Rect(0, 0, Screen.width, Screen.height);
 	}
@@ -1621,8 +1624,10 @@ public class Reporter : MonoBehaviour
 			return;
 		}
 
+		// Insets can change even when the screen dimensions stay the same.
 		screenRect = GetGuiArea();
 		getDownPos();
+		// Keep downPos in input coordinates for drag deltas. Use IMGUI coordinates for hit tests and sample selection.
 		guiDownPos = new Vector2(downPos.x, Screen.height - downPos.y);
 
 		float row = size.y;
